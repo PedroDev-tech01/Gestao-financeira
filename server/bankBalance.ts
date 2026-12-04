@@ -162,7 +162,30 @@ export interface BankBalanceResponse {
   updating: boolean;
 }
 
-let balanceCache: { data: BankBalanceResponse; until: number } | null = null;
+/** Conexões feitas pelo Meu Pluggy chegam com o conector "MeuPluggy", não com o banco. */
+function isAggregator(connectorName: string) {
+  return connectorName.replace(/\s/g, '').toLowerCase() === 'meupluggy';
+}
+
+/** Descobre o banco pelo nome da conta: "Nu Pagamentos S.A. - Instituição de Pagamento" vira Nubank. */
+function bankInfoFromAccount(name: string): { name: string; color?: string } {
+  const known: [RegExp, string, string][] = [
+    [/^nu\b|nubank|nu pagamentos/i, 'Nubank', '#820AD1'],
+    [/bradesco/i, 'Bradesco', '#CC092F'],
+    [/picpay/i, 'PicPay', '#21C25E'],
+    [/ita[uú]/i, 'Itaú', '#EC7000'],
+    [/\binter\b/i, 'Inter', '#FF7A00'],
+    [/caixa/i, 'Caixa', '#005CA9'],
+    [/santander/i, 'Santander', '#EC0000'],
+    [/banco do brasil|^bb\b/i, 'Banco do Brasil', '#FCFC30'],
+    [/\bc6\b/i, 'C6 Bank', '#9BA0A9'],
+    [/mercado pago/i, 'Mercado Pago', '#00B1EA'],
+  ];
+  for (const [re, label, color] of known) if (re.test(name)) return { name: label, color };
+  return { name: name.split(' - ')[0].replace(/\s*S\.?A\.?$/i, '').trim() || 'Banco' };
+}
+
+let balanceCache:{ data: BankBalanceResponse; until: number } | null = null;
 
 async function loadBalances(): Promise<BankBalanceResponse> {
   if (balanceCache && balanceCache.until > Date.now()) return balanceCache.data;
@@ -176,6 +199,7 @@ async function loadBalances(): Promise<BankBalanceResponse> {
   for (const itemId of listEnv('PLUGGY_ITEM_ID')) {
     const item = await pluggy<PluggyItem>(`/items/${itemId}`);
     const bank = item.connector?.name || 'Banco';
+    const viaMeuPluggy = isAggregator(bank);
     if (item.status === 'LOGIN_ERROR' || item.status === 'WAITING_USER_INPUT') needsReconnect = true;
     if (item.status === 'UPDATING') updating = true;
     if (item.lastUpdatedAt && (!updatedAt || item.lastUpdatedAt < updatedAt)) updatedAt = item.lastUpdatedAt;
@@ -185,8 +209,12 @@ async function loadBalances(): Promise<BankBalanceResponse> {
     for (const acc of list.results || []) {
       accounts.push({
         id: acc.id,
-        bank,
-        bankColor: item.connector?.primaryColor ? `#${item.connector.primaryColor.replace('#', '')}` : undefined,
+        bank: viaMeuPluggy ? bankInfoFromAccount(acc.name).name : bank,
+        bankColor: viaMeuPluggy
+          ? bankInfoFromAccount(acc.name).color
+          : item.connector?.primaryColor
+            ? `#${item.connector.primaryColor.replace('#', '')}`
+            : undefined,
         name: acc.marketingName || acc.name,
         subtype: acc.subtype,
         balance: acc.balance,
