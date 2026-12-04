@@ -232,7 +232,7 @@ async function loadBalances(): Promise<BankBalanceResponse> {
 
 // Evita apertar "atualizar" sem parar: a Pluggy limita atualizações manuais.
 let lastManualRefresh = 0;
-const MANUAL_REFRESH_COOLDOWN = 30 * 60 * 1000;
+const MANUAL_REFRESH_COOLDOWN = 10 * 60 * 1000;
 
 function sendError(res: Response, error: unknown) {
   console.error('[bank-balance]', error);
