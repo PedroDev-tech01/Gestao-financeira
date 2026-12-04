@@ -2,6 +2,7 @@ import express from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import dotenv from 'dotenv';
+import { registerBankBalanceRoutes } from './server/bankBalance';
 
 dotenv.config();
 
@@ -19,6 +20,9 @@ async function startServer() {
       timestamp: new Date().toISOString(),
     });
   });
+
+  // Saldo do banco via Pluggy (só responde para os e-mails liberados no .env)
+  registerBankBalanceRoutes(app);
 
   // Vite middleware for development
   if (process.env.NODE_ENV !== 'production') {

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Building2, ArrowRight, Sparkles } from 'lucide-react';
 import { MonthHero } from './MonthHero';
+import { BankBalanceCard } from './BankBalanceCard';
 import { FinancialEducationCard } from './FinancialEducationCard';
 import { TransactionList } from './TransactionList';
 import { formatCurrency } from '../utils/formatters';
@@ -72,6 +73,8 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
         hideBalance={hideBalance}
         onOpenCharts={() => goToTab('charts')}
       />
+
+      <BankBalanceCard hideBalance={hideBalance} />
 
       {afterHero}
 
