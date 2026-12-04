@@ -67,6 +67,13 @@ export async function getCurrentFirebaseUser(): Promise<FirebaseUser | null> {
   return m.auth.currentUser;
 }
 
+/** Token de login para chamar rotas protegidas do nosso servidor. */
+export async function getCloudIdToken(): Promise<string | null> {
+  const m = await loadCloud();
+  const user = m.auth.currentUser;
+  return user ? user.getIdToken() : null;
+}
+
 export async function signOutCloud() {
   const m = await loadCloud();
   await m.fbSignOut(m.auth);
